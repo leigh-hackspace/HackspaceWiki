@@ -30,6 +30,7 @@ the repo is right.
 ## Pages
 
 * [Internal Services](internal_services.md) - the services members actually use, and where they live
+* [Space LLMs](llms.md) - the models we run, and how to point OpenCode at them
 * [Network Layout](network_layout.md) - VLANs, addresses, and the hardware list
 * [VPN](vpn.md) - getting into the network from outside
 * [Devices & Services](devices/index.md) - the router, switches, NAS, Proxmox, Authentik, and the hackspace's own gadgets

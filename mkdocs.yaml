@@ -129,6 +129,7 @@ nav:
   - Infrastructure:
       - infrastructure/index.md
       - Internal Services: infrastructure/internal_services.md
+      - Space LLMs: infrastructure/llms.md
       - Network Layout: infrastructure/network_layout.md
       - VPN: infrastructure/vpn.md
       - Devices & Services:

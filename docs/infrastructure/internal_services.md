@@ -30,7 +30,7 @@ without `.int` are public. Most of them want you to be signed in with your
 | Mattermost | [mattermost.leighhack.org](https://mattermost.leighhack.org) | Anywhere |
 | Outline (wiki) | [outline.leighhack.org](https://outline.leighhack.org) | Anywhere |
 | Audiobooks (Alexandria) | [alexandria.int.leighhack.org](https://alexandria.int.leighhack.org) | LAN / VPN |
-| Inference API | [strata.leighhack.org](https://strata.leighhack.org) | Anyone with the API key |
+| Space LLMs | [llm.leighhack.org](https://llm.leighhack.org) | Anyone with the API key |
 | Space status feed | [api.leighhack.org](https://api.leighhack.org) | Anywhere |
 
 Each one is a row in `common/front-door.nix` in the infra repo, and that table is what
@@ -116,16 +116,15 @@ dial it.
 
 ## Inference
 
-We have three GPU/accelerated boxes offering OpenAI-compatible endpoints:
+The models we run are on `https://llm.leighhack.org/` - a page listing every model,
+its context window and which card it runs on, and one OpenAI-compatible endpoint that
+serves them all. The API key is the space WiFi password, and the
+[Space LLMs page](llms.md) is the setup: a one-liner for OpenCode, what to put in any
+other client's base URL, and what the model names mean.
 
-* [strata.leighhack.org](https://strata.leighhack.org) - public, API key required (ask infra)
-* `strata.int.leighhack.org` and `strata2.int.leighhack.org` - the same engines on the LAN, where the door injects the key so local clients don't need one
-* `llama.int.leighhack.org` - llama.cpp on services3 (a GTX 1080 Ti), LAN only
-* `whisper.int.leighhack.org` - speech to text, over a WebSocket
-
-The chat UI at `ai.leighhack.org` lives on aibox and shares that box with the build
-machine; when the big engine is loaded there isn't enough RAM for both, so the UI being
-down is usually "someone is running inference", not an outage.
+`strata.int.leighhack.org`, `strata2.int` and `strata3.int` are the same engines on the
+LAN, where the front door injects the key so a local client does not need one;
+`whisper.int.leighhack.org` is speech to text, over a WebSocket.
 
 ## Cameras, Door, and Phones
 
