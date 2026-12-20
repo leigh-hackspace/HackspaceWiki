@@ -1331,18 +1331,19 @@
 </tr>
 <tr>
 <td>Model</td>
-<td>one of the names on <a href="https://llm.leighhack.org/">the page</a> — e.g. <code>services2/inkling-2-mini</code></td>
+<td>one of the names on <a href="https://llm.leighhack.org/">the page</a> — e.g. <code>services2/qwen3.8-flash-next-q2_0</code></td>
 </tr>
 </tbody>
 </table>
-<p>The <code>model</code> string is <code>&lt;box&gt;/&lt;model&gt;</code>, because the same model runs on two boxes with two different context windows and you pick which one you want. Asking with a bare name is refused, listing what to type instead.</p>
+<p>The <code>model</code> string is <code>&lt;box&gt;/&lt;model&gt;</code>, because one model runs on two boxes and you pick which card answers. Asking with a bare name is refused, listing what to type instead.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>curl<span class="w"> </span>https://llm.leighhack.org/v1/chat/completions<span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">  </span>-H<span class="w"> </span><span class="s2">"Authorization: Bearer your-wifi-password"</span><span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">  </span>-H<span class="w"> </span><span class="s2">"Content-Type: application/json"</span><span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="w">  </span>-d<span class="w"> </span><span class="s1">'{"model": "services2/inkling-2-mini", "messages": [{"role": "user", "content": "hello"}]}'</span>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="w">  </span>-d<span class="w"> </span><span class="s1">'{"model": "services2/qwen3.8-flash-next-q2_0", "messages": [{"role": "user", "content": "hello"}]}'</span>
 </code></pre></div>
 <p><code>GET /v1/models</code> with the same header answers the menu as JSON — every model, its context window, and whether it is loaded right now.</p>
 <h2 id="what-is-on-it">What is on it</h2>
+<p>One model, two cards, 262k context on both:</p>
 <table>
 <thead>
 <tr>
@@ -1353,33 +1354,23 @@
 </thead>
 <tbody>
 <tr>
-<td><code>services2/inkling-2-mini</code></td>
+<td><code>services2/qwen3.8-flash-next-q2_0</code></td>
 <td>services2, RTX 3060</td>
-<td>Fast, small, a good default for a chat turn</td>
+<td>Qwen3.8-Flash-Next, the full 180B model at 2-bit. The card cannot hold every expert, so some sit on the NVMe.</td>
 </tr>
 <tr>
-<td><code>services2/qwen3.8-flash-next-coder-iq1m</code></td>
-<td>services2, RTX 3060</td>
-<td>Coding, 262k context, reads images</td>
-</tr>
-<tr>
-<td><code>services3/qwen3.8-flash-next-coder-iq1m</code></td>
+<td><code>services3/qwen3.8-flash-next-q2_0</code></td>
 <td>services3, GTX 1080 Ti</td>
-<td>The same model, a second card, 131k context</td>
-</tr>
-<tr>
-<td><code>aibox/qwen3.8-flash-next-iq2xs</code></td>
-<td>aibox, Radeon iGPU</td>
-<td>262k context on a box with no dedicated GPU</td>
+<td>The same model, all experts in RAM, on an older and slower card.</td>
 </tr>
 </tbody>
 </table>
-<p>The list moves: a model that answers today may be loading tomorrow, and the page says which. The names above are what is declared today, and <code>GET /v1/models</code> is the live version of this table — the page and the endpoint are the authority, not this page.</p>
+<p>The list moves: a model that answers today may be loading tomorrow, and the page says which. The names above are what is declared today, and <code>GET /v1/models</code> is the live version of this table — the page and the endpoint are the authority, not this page. Older models we used to run (the coder pack, Inkling 2 Mini, the 125B on aibox, the CPU-only Qwen4 on services4) are off the menu: asking for one gives a <code>404</code> that lists the two names above.</p>
 <h2 id="which-box-and-why-you-choose">Which box, and why you choose</h2>
-<p>There is no load balancer and no automatic failover, deliberately: one GPU card holds one model at a time, so asking for a model that is not resident makes the router tell that box to load it — which takes seconds for a small model, and around a minute for the big coder one. The router queues a few requests per box and refuses the rest rather than making everyone wait, and a failure names the one box it happened on instead of quietly moving you to another.</p>
-<p>So the choice is yours, always. <code>services2/…</code> and <code>services3/…</code> can hold the same pack at different context sizes, which is exactly the fact the <code>&lt;box&gt;/</code> prefix exists to keep apart.</p>
+<p>There is no load balancer and no automatic failover, deliberately. Each box holds one model, so a request goes to the box you named. The router queues a few requests per box and refuses the rest rather than making everyone wait, and a failure names the one box it happened on instead of quietly moving you to another.</p>
+<p>The <code>&lt;box&gt;/</code> prefix is still load-bearing, because one model runs on two cards. A bare <code>qwen3.8-flash-next-q2_0</code> is refused with both names in the message. Pick the 3060 (<code>services2</code>) for speed; pick <code>services3</code> if the other box is busy or down.</p>
 <h2 id="inference-on-the-lan">Inference on the LAN</h2>
-<p>Inside the network there is also <code>strata.int.leighhack.org</code>, <code>strata2.int.leighhack.org</code> and <code>strata3.int.leighhack.org</code> — the same engines, reached directly, where the router's front door injects the key so a local client does not need one. Those names answer on the space's own networks and the <a href="../vpn/">tailnet</a> only; <code>llm.leighhack.org</code> is the public half, and it does need the key. <code>whisper.int.leighhack.org</code> is speech-to-text over a WebSocket.</p>
+<p>Inside the network there is also <code>strata-services2.int.leighhack.org</code> and <code>strata-services3.int.leighhack.org</code> — the two engines the router uses, reached directly, where the front door injects the key so a local client does not need one. Those names answer on the space's own networks and the <a href="../vpn/">tailnet</a> only; <code>llm.leighhack.org</code> is the public half, and it does need the key. <code>whisper.int.leighhack.org</code> is speech-to-text over a WebSocket.</p>
 <div class="admonition info">
 <p class="admonition-title">The key is the WiFi password</p>
 <p>Same secret, two uses: changing the WiFi password changes the API key, so a leaked API key list is a leaked wireless passphrase and vice versa. If you think either has been exposed, tell <a href="../../membership/useful_contacts/#tech-infrastructure">infra</a> — and the value is deliberately not written on this wiki, so keep it that way.</p>
@@ -1444,7 +1435,7 @@
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 7, 2026 14:09:10 UTC">December 7, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 20, 2026 19:09:47 UTC">December 20, 2026</span>
   </span>
 
     
