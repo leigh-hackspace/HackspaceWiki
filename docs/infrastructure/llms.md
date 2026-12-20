@@ -29,39 +29,39 @@ The endpoint speaks the plain OpenAI wire format, so any client that takes a bas
 | --- | --- |
 | Base URL | `https://llm.leighhack.org/v1` |
 | API key | the space's WiFi password — ask at the space if you do not know it |
-| Model | one of the names on [the page](https://llm.leighhack.org/) — e.g. `services2/inkling-2-mini` |
+| Model | one of the names on [the page](https://llm.leighhack.org/) — e.g. `services2/qwen3.8-flash-next-q2_0` |
 
-The `model` string is `<box>/<model>`, because the same model runs on two boxes with two different context windows and you pick which one you want. Asking with a bare name is refused, listing what to type instead.
+The `model` string is `<box>/<model>`, because one model runs on two boxes and you pick which card answers. Asking with a bare name is refused, listing what to type instead.
 
 ```sh
 curl https://llm.leighhack.org/v1/chat/completions \
   -H "Authorization: Bearer your-wifi-password" \
   -H "Content-Type: application/json" \
-  -d '{"model": "services2/inkling-2-mini", "messages": [{"role": "user", "content": "hello"}]}'
+  -d '{"model": "services2/qwen3.8-flash-next-q2_0", "messages": [{"role": "user", "content": "hello"}]}'
 ```
 
 `GET /v1/models` with the same header answers the menu as JSON — every model, its context window, and whether it is loaded right now.
 
 ## What is on it
 
+One model, two cards, 262k context on both:
+
 | Model name | On | Good for |
 | ---------- | -- | -------- |
-| `services2/inkling-2-mini` | services2, RTX 3060 | Fast, small, a good default for a chat turn |
-| `services2/qwen3.8-flash-next-coder-iq1m` | services2, RTX 3060 | Coding, 262k context, reads images |
-| `services3/qwen3.8-flash-next-coder-iq1m` | services3, GTX 1080 Ti | The same model, a second card, 131k context |
-| `aibox/qwen3.8-flash-next-iq2xs` | aibox, Radeon iGPU | 262k context on a box with no dedicated GPU |
+| `services2/qwen3.8-flash-next-q2_0` | services2, RTX 3060 | Qwen3.8-Flash-Next, the full 180B model at 2-bit. The card cannot hold every expert, so some sit on the NVMe. |
+| `services3/qwen3.8-flash-next-q2_0` | services3, GTX 1080 Ti | The same model, all experts in RAM, on an older and slower card. |
 
-The list moves: a model that answers today may be loading tomorrow, and the page says which. The names above are what is declared today, and `GET /v1/models` is the live version of this table — the page and the endpoint are the authority, not this page.
+The list moves: a model that answers today may be loading tomorrow, and the page says which. The names above are what is declared today, and `GET /v1/models` is the live version of this table — the page and the endpoint are the authority, not this page. Older models we used to run (the coder pack, Inkling 2 Mini, the 125B on aibox, the CPU-only Qwen4 on services4) are off the menu: asking for one gives a `404` that lists the two names above.
 
 ## Which box, and why you choose
 
-There is no load balancer and no automatic failover, deliberately: one GPU card holds one model at a time, so asking for a model that is not resident makes the router tell that box to load it — which takes seconds for a small model, and around a minute for the big coder one. The router queues a few requests per box and refuses the rest rather than making everyone wait, and a failure names the one box it happened on instead of quietly moving you to another.
+There is no load balancer and no automatic failover, deliberately. Each box holds one model, so a request goes to the box you named. The router queues a few requests per box and refuses the rest rather than making everyone wait, and a failure names the one box it happened on instead of quietly moving you to another.
 
-So the choice is yours, always. `services2/…` and `services3/…` can hold the same pack at different context sizes, which is exactly the fact the `<box>/` prefix exists to keep apart.
+The `<box>/` prefix is still load-bearing, because one model runs on two cards. A bare `qwen3.8-flash-next-q2_0` is refused with both names in the message. Pick the 3060 (`services2`) for speed; pick `services3` if the other box is busy or down.
 
 ## Inference on the LAN
 
-Inside the network there is also `strata.int.leighhack.org`, `strata2.int.leighhack.org` and `strata3.int.leighhack.org` — the same engines, reached directly, where the router's front door injects the key so a local client does not need one. Those names answer on the space's own networks and the [tailnet](vpn.md) only; `llm.leighhack.org` is the public half, and it does need the key. `whisper.int.leighhack.org` is speech-to-text over a WebSocket.
+Inside the network there is also `strata-services2.int.leighhack.org` and `strata-services3.int.leighhack.org` — the two engines the router uses, reached directly, where the front door injects the key so a local client does not need one. Those names answer on the space's own networks and the [tailnet](vpn.md) only; `llm.leighhack.org` is the public half, and it does need the key. `whisper.int.leighhack.org` is speech-to-text over a WebSocket.
 
 !!! info "The key is the WiFi password"
     Same secret, two uses: changing the WiFi password changes the API key, so a leaked API key list is a leaked wireless passphrase and vice versa. If you think either has been exposed, tell [infra](../membership/useful_contacts.md#tech-infrastructure) — and the value is deliberately not written on this wiki, so keep it that way.
